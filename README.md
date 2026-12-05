@@ -5,9 +5,9 @@ This project ingests two years of half-hourly Elexon and Open-Meteo data into Du
 forecasts wind generation and national demand a day ahead, tests whether the wind forecast explains price moves,
 and publishes an LLM-written daily briefing whose every number is checked in code.
 
-**Live app:** https://energy-forecast-quality-pipeline-ht.streamlit.app/ (snapshot: data to 30 Nov 2026)
+**Live app:** https://energy-forecast-quality-pipeline-ht.streamlit.app/ (snapshot: data to 29 Nov 2026, last run 30 Nov)
 
-> **Daily refresh stopped (5 Dec 2026).** The pipeline ran every day on GitHub Actions from 24 to 30 Nov 2026. From 2 Dec, Elexon's wind dataset (AGWS) returned no data: the quality checks flagged the gap and the forecast step failed on an empty month. Both cases are now handled (empty responses are logged, empty forecast months are skipped) and the scheduled run has been switched off. The app shows data to 30 Nov 2026; `python run_pipeline.py` or a manual workflow run refreshes it.
+> **Daily refresh stopped (5 Dec 2026).** The pipeline ran every day on GitHub Actions from 24 to 30 Nov 2026. From 2 Dec, Elexon's wind dataset (AGWS) returned no data: the quality checks flagged the gap and the forecast step failed on an empty month. Both cases are now handled (empty responses are logged, empty forecast months are skipped) and the scheduled run has been switched off. The app shows data to 29 Nov 2026; `python run_pipeline.py` or a manual workflow run refreshes it.
 
 ## Results
 
