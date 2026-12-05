@@ -5,13 +5,15 @@ This project ingests two years of half-hourly Elexon and Open-Meteo data into Du
 forecasts wind generation and national demand a day ahead, tests whether the wind forecast explains price moves,
 and publishes an LLM-written daily briefing whose every number is checked in code.
 
-**Live app:** https://energy-forecast-quality-pipeline-ht.streamlit.app/ (data refreshed daily by GitHub Actions)
+**Live app:** https://energy-forecast-quality-pipeline-ht.streamlit.app/ (snapshot: data to 30 Nov 2026)
+
+> **Daily refresh stopped (5 Dec 2026).** The pipeline ran every day on GitHub Actions from 24 to 30 Nov 2026. From 2 Dec, Elexon's wind dataset (AGWS) returned no data: the quality checks flagged the gap and the forecast step failed on an empty month. Both cases are now handled (empty responses are logged, empty forecast months are skipped) and the scheduled run has been switched off. The app shows data to 30 Nov 2026; `python run_pipeline.py` or a manual workflow run refreshes it.
 
 ## Results
 
 Rolling-origin validation: 12 monthly test folds (Dec 2025 to Nov 2026), each forecast by a model trained only on
 earlier data. Inputs are the **day-ahead** weather forecast (what was known the day before), not actual weather.
-Figures below are from the run of 24 November 2026; the app shows the latest daily run.
+Figures below are from the run of 24 November 2026; the app shows the last run, of 30 November 2026.
 
 **Wind generation**
 
@@ -35,7 +37,7 @@ Figures below are from the run of 24 November 2026; the app shows the latest dai
 
 ## Data quality findings
 
-The daily checks (completeness against 46/48/50 periods, invalid periods, ranges and nulls, seasonal drift) found:
+The checks (completeness against 46/48/50 periods, invalid periods, ranges and nulls, seasonal drift) found:
 
 - **An off-by-one in the API:** time-filtered Elexon endpoints treat `to` as inclusive (337 rows instead of 336),
   so every table is keyed on settlement date and period instead of timestamps.
@@ -81,12 +83,12 @@ Open-Meteo APIs ─────┘   (keyed,               (scorecard)    (rolli
 - **Ingestion** is safe to re-run: primary keys plus `INSERT OR REPLACE`, with an `ingest_log` of rows received,
   duplicates and rows written per chunk. Each source has its own window (Elexon to yesterday, the weather archive
   six days behind).
-- **GitHub Actions** (`.github/workflows/daily.yml`) runs the tests and the pipeline once a day (scheduled for
-  06:17 UTC; GitHub can start scheduled runs hours late), caches the DuckDB file between runs, and commits refreshed
-  artefacts; Streamlit Cloud redeploys from them.
+- **GitHub Actions** (`.github/workflows/daily.yml`) ran the tests and the pipeline once a day (06:17 UTC
+  schedule, now switched off; it can still be run manually), cached the DuckDB file between runs, and committed
+  refreshed artefacts; Streamlit Cloud redeploys from them.
 - **The app** reads only `artefacts/` (about 200 KB of Parquet and JSON), so it starts instantly without the database.
-- **Tests:** 29 pytest tests cover clock-change days, completeness, drift, ingest windows, the number checker and the
-  backtest statistics.
+- **Tests:** 31 pytest tests cover clock-change days, completeness, drift, ingest windows, the number checker and the
+  backtest statistics, and the handling of an empty source response and an empty forecast month.
 
 ## Data and licences
 
@@ -114,7 +116,7 @@ conda activate energy
 pip install -r requirements.txt
 
 python src/ingest.py --start 2024-11-18   # first run: two-year backfill (a few minutes)
-python run_pipeline.py                    # daily: ingest, quality, forecast, research, briefing, export
+python run_pipeline.py                    # refresh: ingest, quality, forecast, research, briefing, export
 pytest -q
 streamlit run app.py
 ```
@@ -136,5 +138,5 @@ src/price_backtest.py      wind signal vs price direction (research)
 src/briefing.py            LLM briefing with number check
 src/export_artefacts.py    small Parquet/JSON files for the app
 tests/                     pytest tests
-.github/workflows/         daily GitHub Actions run
+.github/workflows/         GitHub Actions workflow (schedule off; manual runs)
 ```

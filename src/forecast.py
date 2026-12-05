@@ -82,6 +82,9 @@ def backtest(df, target):
         act_weather = [c for c in feature_cols(target, "act") if c.startswith("act_")]
         test = df[(df["settlement_date"] >= start) & (df["settlement_date"] < end) & df[y].notna()
                   & df[base].notna() & df[fc_weather].notna().all(axis=1)]
+        if train.empty or test.empty:
+            print(f"{target} fold {start:%Y-%m}: skipped ({len(train)} training rows, {len(test)} test rows)")
+            continue
         has_actual = test[act_weather].notna().all(axis=1).to_numpy()
         fold = test[["settlement_date", "settlement_period", "start_time", y]].rename(columns={y: "actual"})
         fold = fold.assign(target=target, fold=start.strftime("%Y-%m"), scored=has_actual)

@@ -49,6 +49,8 @@ def get_json(url, params):
 def elexon(path, params):
     j = get_json(f"{ELEXON}{path}", {**params, "format": "json"})
     df = pd.DataFrame(j["data"] if isinstance(j, dict) else j).rename(columns=RENAME)
+    if df.empty:
+        return df
     df["settlement_date"] = pd.to_datetime(df["settlement_date"]).dt.date
     for col in ("start_time", "publish_time"):
         if col in df:
@@ -58,11 +60,15 @@ def elexon(path, params):
 
 def by_time(path, d0, d1):
     df = elexon(path, {"from": f"{d0 - timedelta(days=1)}T00:00Z", "to": f"{d1 + timedelta(days=1)}T00:00Z"})
+    if df.empty:
+        return df
     return df[(df["settlement_date"] >= d0) & (df["settlement_date"] <= d1)]
 
 
 def fetch_wind(d0, d1):
     df = by_time("/generation/actual/per-type/wind-and-solar", d0, d1)
+    if df.empty:
+        return df
     return df[df["psr_type"].str.startswith("Wind")]
 
 
@@ -110,6 +116,10 @@ def write(con, table, df):
 
 def load(con, run_at, table, keys, fetch, d0, d1):
     raw = fetch(d0, d1)
+    if raw.empty:
+        con.execute("INSERT INTO ingest_log VALUES (?, ?, ?, ?, 0, 0, 0)", [run_at, table, d0, d1])
+        print(f"{datetime.now():%H:%M:%S} {table:16} {d0}..{d1} rows=0 (source returned no data)", flush=True)
+        return
     df, dups = dedupe(raw, keys)
     write(con, table, df)
     con.execute("INSERT INTO ingest_log VALUES (?, ?, ?, ?, ?, ?, ?)",

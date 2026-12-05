@@ -60,7 +60,7 @@ with tab_b:
         st.subheader(f"Briefing for {b['date']}")
         st.write(b["text"])
         if not b["text"].strip():
-            st.warning("The briefing for this date is empty; it will be regenerated on the next daily run.")
+            st.warning("The briefing for this date is empty; it is regenerated whenever the pipeline runs.")
         elif b["model"] == "template":
             st.info(f"Template briefing written by code, not an LLM ({b['status']}). "
                     f"{b['numbers_checked']} numbers checked against the source tables.")
